@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Carnet</title>
+<meta name="description" content="Carnet de dépenses perso, achat-revente et auto-entreprise. Les données restent sur le téléphone.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<style>
+/* VOICE outil du quotidien, rapide au pouce
+   IDEA quatre comptes, chacun sa couleur d'usage ; Espèces neutre
+   COLOUR jaune perso, bleu revente, vert pro, gris espèces, rouge pour l'alerte
+   TYPE police système, aucune requête externe */
+:root{color-scheme:light dark;--bg:#fff;--ink:#10131a;--mut:#555c69;--line:#d5d9e0;--soft:#f1f3f6;--link:#0a4fe0;--bad:#b81414;--good:#007a43;
+ --perso:#ffc21a;--perso-ink:#191300;--revente:#0a4fe0;--revente-ink:#fff;--pro:#0b7a53;--pro-ink:#fff;--esp:#e3e6eb;--esp-ink:#10131a}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#f2f4f8;--mut:#a9b1bf;--line:#323946;--soft:#1a1f28;--link:#8db4ff;--bad:#ff9c94;--good:#5fd99c;--esp:#2a313d;--esp-ink:#f2f4f8}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:680px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 12px}
+h2{font-size:20px;margin:26px 0 10px}
+p{margin:8px 0}.mut{color:var(--mut);font-size:14px}.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--mut);border-radius:8px;background:var(--bg);font-size:16px}
+button{min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-weight:600;cursor:pointer;touch-action:manipulation}
+button.main{background:var(--link);border-color:var(--link);color:#fff}
+@media (prefers-color-scheme:dark){button.main{color:#0e1116}}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600}label input,label select{margin-top:4px;font-weight:400}
+fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;padding:0;margin-bottom:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form{display:grid;gap:14px}.row{display:flex;gap:10px;flex-wrap:wrap}
+.alert{color:var(--bad);font-weight:600}.good{color:var(--good)}.bad{color:var(--bad)}
+.u-perso{--u:var(--perso);--ui:var(--perso-ink)}.u-revente{--u:var(--revente);--ui:var(--revente-ink)}.u-pro{--u:var(--pro);--ui:var(--pro-ink)}.u-esp,.u-vir{--u:var(--esp);--ui:var(--esp-ink)}
+
+/* Comptes */
+.accs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.accs button{display:block;text-align:left;border:0;border-radius:12px;padding:10px 12px 12px;background:var(--u);color:var(--ui);font-weight:600;min-height:0}
+.accs b{display:block;font-size:clamp(20px,6vw,30px);line-height:1.15;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tot{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--line)}
+.banner{border:2px solid var(--bad);border-radius:12px;padding:10px 12px;margin:12px 0}
+.banner p{margin:0 0 8px}
+.debt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.debt span{font-weight:600}
+
+/* Saisie */
+#amt{font-size:30px;font-weight:700;min-height:60px;font-variant-numeric:tabular-nums}
+.grp{margin-bottom:8px}.grp p{margin:0 0 4px;font-size:13px;color:var(--mut);font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chips label,.seg label{position:relative;font-weight:600}
+.chips input,.seg input{position:absolute;opacity:0;inset:0;min-height:0;margin:0;width:100%;height:100%}
+.chips span{display:grid;place-items:center;text-align:center;min-height:56px;padding:4px 2px;border:1px solid var(--line);border-left:5px solid var(--u);border-radius:8px;background:var(--soft);font-size:13px;line-height:1.15}
+.chips i{font-style:normal;font-size:20px;line-height:1.1}
+.chips input:checked+span{background:var(--u);color:var(--ui);border-color:var(--u)}
+.chips input:disabled+span{opacity:.35}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg span{display:grid;place-items:center;text-align:center;min-height:46px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:14px;overflow-wrap:anywhere;line-height:1.15}
+.seg input:checked+span{background:var(--u);color:var(--ui);border-color:var(--u)}
+.chips input:focus-visible+span,.seg input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
+#mixh{margin:0;font-weight:600}
+#save{min-height:54px;font-size:18px}
+
+/* Listes */
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li strong{overflow-wrap:anywhere}.li .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.li .acts button{font-size:14px;padding:6px 12px;min-height:38px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--u);color:var(--ui)}
+.tag.mix{background:transparent;color:var(--bad);border:1px solid currentColor}
+.day{font-weight:700;margin:18px 0 0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:10px 0}
+.facts div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mut)}
+.acc-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:end}
+.acc-row label:first-child{border-left:5px solid var(--u);padding-left:8px}
+
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav a{flex:1;max-width:200px;text-align:center;padding:11px 4px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}nav a[aria-current]{background:var(--ink);color:var(--bg)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;z-index:6}
+#toast button{background:transparent;color:inherit;border-color:currentColor}
+dialog{width:min(440px,calc(100% - 32px));border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:20px}dialog::backdrop{background:#0009}dialog h2{margin-top:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<div id="warn" class="alert" role="alert" hidden></div>
+<p id="loading" class="mut">Chargement…</p>
+
+<section id="v-journal" hidden>
+<h1>Mon argent</h1>
+<div class="accs" id="accs"></div>
+<div class="tot"><span>Total</span><b class="num" id="total"></b></div>
+<p class="mut" id="stockline"></p>
+
+<div class="banner" id="remind" hidden><p id="remind-t"></p><button type="button" class="main" data-backup>Sauvegarder maintenant</button></div>
+<p id="start" hidden>Commence par indiquer ce que tu as aujourd'hui sur chaque compte. <button type="button" id="go-set" class="main">Mettre mes soldes</button></p>
+
+<div id="debts-box" hidden><h2>À rembourser</h2><div id="debts"></div></div>
+
+<h2 id="f-title">Ajouter</h2>
+<form id="f" class="form" novalidate>
+<label>Montant (€)<input id="amt" inputmode="decimal" autocomplete="off" placeholder="0,00" enterkeyhint="done"></label>
+<fieldset><legend>Catégorie</legend><div id="cats"></div></fieldset>
+<fieldset><legend id="acc-t">Payé avec</legend><div class="seg" id="seg-c"></div></fieldset>
+<fieldset id="fs-to" hidden><legend>Vers</legend><div class="seg" id="seg-to"></div></fieldset>
+<p id="mixh" class="bad" hidden></p>
+<div class="two"><label>Description<input id="lab" autocomplete="off" maxlength="80" placeholder="facultatif"></label><label>Date<input id="date" type="date"></label></div>
+<p class="alert" id="err" role="alert" hidden></p>
+<div class="row"><button class="main" id="save" style="flex:1">Enregistrer</button><button type="button" id="cancel" hidden>Annuler</button></div>
+</form>
+
+<h2>Journal</h2>
+<div class="two"><label>Mois<select id="month"></select></label><label>Afficher<select id="filt"></select></label></div>
+<p class="mut" id="sum"></p><div id="log"></div>
+</section>
+
+<section id="v-stock" hidden>
+<h1>Achat-revente</h1><div class="facts" id="sfacts"></div>
+<h2>Ventes encaissées</h2>
+<p class="mut">Bénéfice = ventes − prix d'achat des produits vendus − frais revente.</p>
+<div class="two"><label>Voir<select id="per"><option value="m">Par mois</option><option value="q">Par trimestre</option></select></label><div></div></div>
+<table><thead><tr><th>Période</th><th>Ventes</th><th>Nb</th><th>Bénéfice</th></tr></thead><tbody id="ptab"></tbody></table>
+<h2>En attente de vente</h2>
+<label>Chercher<input id="q" type="search" autocomplete="off"></label>
+<div id="wait"></div><h2>Vendus</h2><div id="sold"></div>
+</section>
+
+<section id="v-reglages" hidden>
+<h1>Réglages</h1>
+<h2>Mes comptes et soldes de départ</h2>
+<p class="mut">Ce que tu as sur chaque compte le jour où tu commences le carnet. Ensuite, n'y touche plus : note tes mouvements. Tu peux renommer les comptes.</p>
+<form id="fs" class="form" novalidate><div id="accrows" class="form"></div>
+<p class="alert" id="serr" role="alert" hidden></p>
+<div><button class="main">Enregistrer</button></div></form>
+
+<h2>Sauvegarde</h2>
+<p>Tes données sont uniquement sur ce téléphone, dans cette appli. Si tu la supprimes de l'écran d'accueil ou changes de téléphone, elles disparaissent. Fais une sauvegarde chaque semaine et range le fichier dans Fichiers, iCloud Drive ou envoie-le-toi.</p>
+<p class="mut" id="last"></p>
+<div class="row"><button type="button" class="main" data-backup>Sauvegarder (fichier)</button><button type="button" id="cp">Copier le texte</button><button type="button" id="csv">Exporter pour Excel</button></div>
+
+<h2>Restaurer</h2>
+<p class="mut">Remplace tout le contenu du carnet par celui de la sauvegarde. Une sauvegarde de l'ancien carnet (2 comptes) ajoute seulement ses produits.</p>
+<label>Fichier de sauvegarde<input type="file" id="rf" accept=".json,.txt,application/json,text/plain"></label>
+<p class="mut">Ou colle le texte copié :</p><textarea id="rt" rows="3" aria-label="Texte de sauvegarde"></textarea>
+<p id="rmsg" role="status"></p><button type="button" id="rs">Restaurer ce texte</button>
+
+<h2>Importer mon stock depuis Excel</h2>
+<p class="mut">Copie les colonnes PRODUIT et ACHAT, sans les titres, et colle-les ici. Ces produits sont considérés comme déjà payés : ils ne baissent pas tes soldes.</p>
+<textarea id="imp" rows="4" aria-label="Produits copiés depuis Excel"></textarea>
+<p id="impmsg" role="status"></p><button type="button" id="doimp">Importer</button>
+
+<h2>Tout effacer</h2>
+<p class="mut">Pour repartir de zéro, par exemple après avoir essayé l'appli. Fais une sauvegarde avant.</p>
+<button type="button" id="wipe">Effacer toutes les données</button>
+<p class="mut" style="margin-top:28px">Aucun serveur, aucun compte, aucune statistique : l'appli ne communique avec personne. Version <span id="ver"></span>.</p>
+</section>
+</main>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button type="button" id="undo">Annuler</button></div>
+<nav aria-label="Pages"><a href="#journal">Journal</a><a href="#stock">Revente</a><a href="#reglages">Réglages</a></nav>
+<dialog id="dlg" aria-labelledby="dt"><form id="fd" class="form" novalidate><h2 id="dt"></h2>
+<label>Prix de vente (€)<input id="da" inputmode="decimal" autocomplete="off"></label>
+<fieldset><legend>Encaissé sur</legend><div class="seg" id="seg-dc"></div></fieldset>
+<p id="dmix" class="bad" hidden></p>
+<label>Date<input id="dd" type="date"></label><p class="alert" id="derr" hidden></p>
+<div class="row"><button class="main">Marquer vendu</button><button type="button" id="dx">Annuler</button></div></form></dialog>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body></html>
