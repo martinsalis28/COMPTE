@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const C = window.Calc, { IDS, USE, OWNER, USES, CAT, CAT_LIST, parse, inp, eur, ymd } = C;
 const $ = i => document.getElementById(i);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -85,13 +85,13 @@ const lines = () => {
   for (const e of S.E) {
     const c = CAT[e.k];
     if (c.kind === 'prod') {
-      if (!e.paid) L.push({ e, d: e.d, u: 'revente', l: e.l, k: 'Achat produit', v: -e.a, accs: [e.c], cn: name(e.c), mix: C.isMix(e.c, 'revente') });
-      if (e.sale) L.push({ e, d: e.sale.d, u: 'revente', l: e.l, k: 'Vente', v: e.sale.a, accs: e.sale.ext ? [] : [e.sale.c],
+      if (!e.paid) L.push({ e, d: e.d, u: 'revente', l: e.l, k: 'Achat produit', ck: 'produit', v: -e.a, accs: [e.c], cn: name(e.c), mix: C.isMix(e.c, 'revente') });
+      if (e.sale) L.push({ e, d: e.sale.d, u: 'revente', l: e.l, k: 'Vente', ck: 'vente', v: e.sale.a, accs: e.sale.ext ? [] : [e.sale.c],
         cn: e.sale.ext ? 'avant le carnet' : name(e.sale.c), mix: !e.sale.ext && C.isMix(e.sale.c, 'revente'), sale: 1 });
     } else if (c.kind === 'vir') {
-      L.push({ e, d: e.d, u: 'vir', l: e.l || (e.r ? 'Remboursement' : c.l), k: e.r ? 'Remboursement' : 'Virement', v: 0, a: e.a, accs: [e.c, e.to], cn: name(e.c) + ' → ' + name(e.to) });
+      L.push({ e, d: e.d, u: 'vir', l: e.l || (e.r ? 'Remboursement' : c.l), k: e.r ? 'Remboursement' : 'Virement', ck: 'vir', v: 0, a: e.a, accs: [e.c, e.to], cn: name(e.c) + ' → ' + name(e.to) });
     } else {
-      L.push({ e, d: e.d, u: c.use, l: e.l || c.l, k: c.l, v: c.kind === 'in' ? e.a : -e.a, accs: [e.c], cn: name(e.c), mix: C.isMix(e.c, c.use) });
+      L.push({ e, d: e.d, u: c.use, l: e.l || c.l, k: c.l, ck: e.k, v: c.kind === 'in' ? e.a : -e.a, accs: [e.c], cn: name(e.c), mix: C.isMix(e.c, c.use) });
     }
   }
   return L;
@@ -118,19 +118,32 @@ const draw = () => {
   const fv = $('filt').value;
   $('filt').innerHTML = '<option value="">Tout</option><optgroup label="Usage">' +
     Object.entries(USES).map(([u, t]) => `<option value="u:${u}">${t}</option>`).join('') + '<option value="u:vir">Virements</option></optgroup><optgroup label="Compte">' +
-    IDS.map(i => `<option value="c:${i}">${esc(name(i))}</option>`).join('') + '</optgroup>';
+    IDS.map(i => `<option value="c:${i}">${esc(name(i))}</option>`).join('') + '</optgroup><optgroup label="Catégorie">' +
+    CAT_LIST.filter(c => c[0] !== 'vir').map(c => `<option value="k:${c[0]}">${esc(c[2])}</option>`).join('') + '<option value="k:vente">Ventes</option></optgroup>';
   $('filt').value = fv;
   // journal
   const L = lines();
   const cur = $('month').value || today().slice(0, 7);
-  const ms = [...new Set([today().slice(0, 7), cur, ...L.map(x => x.d.slice(0, 7))])].sort().reverse();
-  $('month').innerHTML = ms.map(x => `<option value="${x}">${loc(x + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</option>`).join('');
+  // Période : un mois, une année entière, ou depuis le début
+  const ms = [...new Set([today().slice(0, 7), ...L.map(x => x.d.slice(0, 7))])].sort().reverse();
+  const ys = [...new Set(ms.map(x => x.slice(0, 4)))];
+  $('month').innerHTML = '<optgroup label="Mois">' + ms.map(x => `<option value="${x}">${loc(x + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</option>`).join('') +
+    '</optgroup><optgroup label="Année">' + ys.map(y => `<option value="${y}">Toute l'année ${y}</option>`).join('') +
+    '</optgroup><option value="all">Depuis le début</option>';
   $('month').value = cur;
-  const M = L.filter(x => x.d.startsWith(cur));
+  const M = cur === 'all' ? L : L.filter(x => x.d.startsWith(cur));
   const f = $('filt').value;
-  const R = M.filter(x => !f || (f[0] === 'u' ? x.u === f.slice(2) : x.accs.includes(f.slice(2)))).reverse().sort((a, b) => b.d.localeCompare(a.d));
+  const R = M.filter(x => !f || (f[0] === 'u' ? x.u === f.slice(2) : f[0] === 'k' ? x.ck === f.slice(2) : x.accs.includes(f.slice(2)))).reverse().sort((a, b) => b.d.localeCompare(a.d));
   const out = u => M.filter(x => x.u === u && x.v < 0).reduce((s, x) => s - x.v, 0);
-  $('sum').textContent = `Dépensé ce mois : ${eur(out('perso'))} perso, ${eur(out('revente'))} revente, ${eur(out('pro'))} pro.`;
+  const pn = cur === 'all' ? 'depuis le début' : cur.length === 4 ? 'en ' + cur : 'ce mois';
+  $('sum').textContent = `Dépensé ${pn} : ${eur(out('perso'))} perso, ${eur(out('revente'))} revente, ${eur(out('pro'))} pro.`;
+  // Total par catégorie sur la période (dépenses), un toucher filtre le journal
+  const by = {};
+  for (const x of M) if (x.v < 0) { const r = by[x.ck] || (by[x.ck] = { a: 0, n: 0 }); r.a -= x.v; r.n++; }
+  const catName = k => k === 'produit' ? 'Achats produits' : CAT[k].l;
+  $('bycat').innerHTML = Object.keys(by).sort((a, b) => by[b].a - by[a].a).map(k =>
+    `<button type="button" class="${f === 'k:' + k ? 'on ' : ''}u-${CAT[k].use || 'vir'}" data-cat="${k}"><span><i aria-hidden="true">${CAT[k].ico}</i> ${esc(catName(k))} <small>(${by[k].n})</small></span><b class="num">${eur(by[k].a)}</b></button>`).join('');
+  $('bycat-box').hidden = !Object.keys(by).length;
   let day = '';
   $('log').innerHTML = R.map(x => {
     const h = x.d !== day ? `<p class="day">${loc(x.d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>` : '';
@@ -211,6 +224,8 @@ $('f').onsubmit = ev => {
 /* ---------- Clics dans la page ---------- */
 document.querySelector('main').addEventListener('click', ev => {
   const bk = ev.target.closest('[data-backup]'); if (bk) return backup();
+  const ct = ev.target.closest('[data-cat]');
+  if (ct) { const v = 'k:' + ct.dataset.cat; $('filt').value = $('filt').value === v ? '' : v; draw(); return; }
   const ac = ev.target.closest('[data-acc]');
   if (ac) { $('filt').value = 'c:' + ac.dataset.acc; draw(); $('log').previousElementSibling.scrollIntoView({ behavior: 'smooth' }); return; }
   const pay = ev.target.closest('[data-pay]');

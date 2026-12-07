@@ -68,6 +68,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 .seg input:checked+span{background:var(--u);color:var(--ui);border-color:var(--u)}
 .chips input:focus-visible+span,.seg input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
 #mixh{margin:0;font-weight:600}
+#bycat button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:0;border-left:5px solid var(--u);border-radius:0;background:transparent;border-bottom:1px solid var(--line);padding:8px 10px;min-height:44px;font-weight:600}
+#bycat button.on{background:var(--soft)}#bycat i{font-style:normal}#bycat small{color:var(--mut);font-weight:400}
 #save{min-height:54px;font-size:18px}
 
 /* Listes */
@@ -116,8 +118,10 @@ dialog{width:min(440px,calc(100% - 32px));border:1px solid var(--line);border-ra
 </form>
 
 <h2>Journal</h2>
-<div class="two"><label>Mois<select id="month"></select></label><label>Afficher<select id="filt"></select></label></div>
-<p class="mut" id="sum"></p><div id="log"></div>
+<div class="two"><label>Période<select id="month"></select></label><label>Afficher<select id="filt"></select></label></div>
+<p class="mut" id="sum"></p>
+<div id="bycat-box" hidden><p class="mut" style="margin-bottom:4px">Par catégorie (touche une ligne pour voir le détail) :</p><div id="bycat"></div></div>
+<div id="log"></div>
 </section>
 
 <section id="v-stock" hidden>
