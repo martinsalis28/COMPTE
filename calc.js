@@ -140,6 +140,32 @@
     return { bal, total, debts, stock, nStock, enc, ben, nSold, months, quarters };
   };
 
+  /* ---------- Bilan d'une période ---------- */
+
+  // per : '2026-12' (un mois), '2026' (une année) ou '' (depuis le début)
+  // Le bénéfice revente compte un produit au moment où il est vendu :
+  // un produit acheté mais pas encore vendu n'est pas une perte, il est en stock.
+  const bilan = (S, per) => {
+    const inP = d => d.startsWith(per);
+    const b = { persoOut: 0, persoIn: 0, achats: 0, frais: 0, ventes: 0, nVentes: 0, benRev: 0, proIn: 0, proOut: 0 };
+    for (const e of S.E) {
+      const c = CAT[e.k];
+      if (c.kind === 'prod') {
+        if (!e.paid && inP(e.d)) b.achats += e.a;
+        if (e.sale && inP(e.sale.d)) { b.ventes += e.sale.a; b.nVentes++; b.benRev += e.sale.a - e.a; }
+      } else if (c.kind === 'out' && inP(e.d)) {
+        if (c.use === 'perso') b.persoOut += e.a;
+        else if (c.use === 'revente') { b.frais += e.a; b.benRev -= e.a; }
+        else b.proOut += e.a;
+      } else if (c.kind === 'in' && inP(e.d)) {
+        if (c.use === 'perso') b.persoIn += e.a; else b.proIn += e.a;
+      }
+    }
+    b.pro = b.proIn - b.proOut;
+    b.gain = b.benRev + b.pro;
+    return b;
+  };
+
   /* ---------- Import Excel ---------- */
 
   // Lignes « PRODUIT<tab>ACHAT » (ou « nom prix » séparés par un espace)
@@ -171,7 +197,7 @@
   const Calc = {
     IDS, DEF_NAMES, USE, OWNER, USES, CAT, CAT_LIST,
     parse, inp, eur, ymd, isD, quarter, daysBetween,
-    blank, valid, validEntry, isMix, mixDebt, calc, importLines, validV1, fromV1,
+    blank, valid, validEntry, isMix, mixDebt, calc, bilan, importLines, validV1, fromV1,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Calc;
   else root.Calc = Calc;

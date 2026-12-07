@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const C = window.Calc, { IDS, USE, OWNER, USES, CAT, CAT_LIST, parse, inp, eur, ymd } = C;
 const $ = i => document.getElementById(i);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -102,8 +102,25 @@ const draw = () => {
   // comptes
   $('accs').innerHTML = IDS.map(i => `<button type="button" class="${ucls(i)}" data-acc="${i}" aria-label="${esc(name(i))} : ${eur(k.bal[i])}, voir ses mouvements">${esc(name(i))}<b>${eur(k.bal[i])}</b></button>`).join('');
   $('total').textContent = eur(k.total);
-  $('stockline').textContent = k.nStock ? `+ ${k.nStock} produit(s) en attente de vente, achetés ${eur(k.stock)}.` : '';
   $('start').hidden = S.set;
+  // Bilan : mois en cours et année en cours
+  const ym = today().slice(0, 7), bm = C.bilan(S, ym), byr = C.bilan(S, ym.slice(0, 4));
+  $('b-m').textContent = loc(ym + '-01').toLocaleDateString('fr-FR', { month: 'long' });
+  $('b-y').textContent = ym.slice(0, 4);
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + eur(Math.abs(v)), cl = v => v > 0 ? 'good' : v < 0 ? 'bad' : '';
+  const row = (l, u, f, signed, cls = '') => `<tr class="${cls}"><td class="${u ? 'u u-' + u : ''}">${l}</td>` +
+    [bm, byr].map(b => `<td class="num ${signed ? cl(f(b)) : ''}">${signed ? sg(f(b)) : eur(f(b))}</td>`).join('') + '</tr>';
+  const sub = (f) => `<tr class="sub"><td></td>${[bm, byr].map(b => `<td>${f(b)}</td>`).join('')}</tr>`;
+  $('bil').innerHTML =
+    row('Dépenses perso', 'perso', b => b.persoOut) +
+    row('Rentrées perso', 'perso', b => b.persoIn) +
+    row('Achats revente', 'revente', b => b.achats + b.frais) +
+    row('Ventes encaissées', 'revente', b => b.ventes) +
+    (bm.nVentes || byr.nVentes ? sub(b => b.nVentes ? b.nVentes + ' vente' + (b.nVentes > 1 ? 's' : '') : '') : '') +
+    row('Bénéfice revente', 'revente', b => b.benRev, 1) +
+    row('Auto-entreprise', 'pro', b => b.pro, 1) +
+    row('Gagné (business)', '', b => b.gain, 1, 'big');
+  $('b-note').textContent = k.nStock ? `${k.nStock} produit(s) en stock, achetés ${eur(k.stock)} : le bénéfice apparaîtra quand tu les vendras.` : '';
   // dettes
   $('debts-box').hidden = !k.debts.length;
   $('debts').innerHTML = k.debts.map(d => `<div class="debt"><span>${esc(name(d.from))} doit <span class="num">${eur(d.a)}</span> à ${esc(name(d.to))}</span><button type="button" data-pay="${d.from}${d.to}${d.a}">Remboursé</button></div>`).join('');

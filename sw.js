@@ -1,6 +1,6 @@
 // Mode hors connexion : l'appli est gardée sur le téléphone.
 // Après une mise à jour des fichiers, change ce numéro pour que le téléphone la récupère.
-const V = 'carnet-2.1.0';
+const V = 'carnet-2.2.0';
 const FILES = ['./', 'index.html', 'app.js', 'calc.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

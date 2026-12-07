@@ -68,6 +68,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 .seg input:checked+span{background:var(--u);color:var(--ui);border-color:var(--u)}
 .chips input:focus-visible+span,.seg input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
 #mixh{margin:0;font-weight:600}
+.bil td,.bil th{padding:8px 4px}.bil th{text-transform:capitalize}.bil tr.sub td{padding-top:0;font-size:13px;color:var(--mut);border-bottom-color:transparent}
+.bil tr.sub+tr td{border-top:0}.bil tr.big td{font-weight:800;font-size:17px;border-bottom:0}.bil td.u{border-left:5px solid var(--u);padding-left:8px}
 #bycat button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:0;border-left:5px solid var(--u);border-radius:0;background:transparent;border-bottom:1px solid var(--line);padding:8px 10px;min-height:44px;font-weight:600}
 #bycat button.on{background:var(--soft)}#bycat i{font-style:normal}#bycat small{color:var(--mut);font-weight:400}
 #save{min-height:54px;font-size:18px}
@@ -96,9 +98,12 @@ dialog{width:min(440px,calc(100% - 32px));border:1px solid var(--line);border-ra
 
 <section id="v-journal" hidden>
 <h1>Mon argent</h1>
+<table class="bil"><thead><tr><th></th><th id="b-m"></th><th id="b-y"></th></tr></thead><tbody id="bil"></tbody></table>
+<p class="mut" id="b-note"></p>
+
+<h2>Mes comptes</h2>
 <div class="accs" id="accs"></div>
 <div class="tot"><span>Total</span><b class="num" id="total"></b></div>
-<p class="mut" id="stockline"></p>
 
 <div class="banner" id="remind" hidden><p id="remind-t"></p><button type="button" class="main" data-backup>Sauvegarder maintenant</button></div>
 <p id="start" hidden>Commence par indiquer ce que tu as aujourd'hui sur chaque compte. <button type="button" id="go-set" class="main">Mettre mes soldes</button></p>
